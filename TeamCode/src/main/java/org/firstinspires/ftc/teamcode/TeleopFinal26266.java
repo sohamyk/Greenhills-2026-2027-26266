@@ -1,10 +1,13 @@
 package org.firstinspires.ftc.teamcode;
 import static dev.nextftc.units.Units.DegreesPerSecond;
 
+import android.service.controls.Control;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import dev.nextftc.hardware.RobotController;
 import dev.nextftc.hardware.actuators.NextMotor;
@@ -21,6 +24,8 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
 
     private NextMotor launcher;
 
+    private VoltageSensor voltageSensor;
+
     private enum ScoringElement {
         pollenballs,
         nectarballs
@@ -29,12 +34,12 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
     private ScoringElement selectedElement = ScoringElement.pollenballs;
 
     private static final double drivemotorpower = -1.0;
-    private static final double intakemotorpower = -1.0;
-    private static final double transfermotorpower = -0.8;
+    private static final double intakemotorpower = 1.0;
+    private static final double transfermotorpower = 0.8;
     private static final double pollenlaunch = -0.85;
     private static final double nectarlaunch = -0.9;
 
-    private static final AngularVelocity pollenvelocity = new AngularVelocity(2200, Units.RotationsPerMinute);
+    private static final AngularVelocity pollenvelocity = new AngularVelocity(2000, Units.RotationsPerMinute);
     private static final AngularVelocity nectarvelocity = new AngularVelocity(1000, Units.RotationsPerMinute);
 
     private static final double slowspeed = 0.5;
@@ -47,16 +52,16 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
         lr = hardwareMap.get(DcMotor.class, "lr");
         rr = hardwareMap.get(DcMotor.class, "rr");
         intake = hardwareMap.get(DcMotor.class, "intake");
+        voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
 
         launcher = new NextMotor(RobotController.expansionHub(),0);
         launcher.getVelocityConstants()
-                .withP(0.000015)
+                .withP(-0.000006)
                 .withI(0)
                 .withD(0)
-                .withV(0.000425)
-
-                .withS(0.12)
+                .withV(0.000350)
+                .withS(0.1375)
                 .withA(0);
 
 
@@ -160,12 +165,13 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
                                 : NECTAR_LAUNCH_POWER; */
                 if (launchTrigger > 0.5) {
                     if (selectedElement == ScoringElement.pollenballs) {
-                        launcher.setVelocitySetpoint(pollenvelocity);
+                        //launcher.setVelocitySetpoint(pollenvelocity);
+                        launcher.setThrottle(Math.min(1.0, Math.max(0.0, 0.85 * (12 / voltageSensor.getVoltage()))));
                     } else {
-                        launcher.setVelocitySetpoint(nectarvelocity);
+                        launcher.setThrottle(Math.min(1.0, Math.max(0.0, 0.45 * (12 / voltageSensor.getVoltage()))));
                     }
                 } else {
-                    launcher.setVelocitySetpoint(new AngularVelocity(0, Units.RotationsPerMinute));
+                    launcher.setThrottle(0.0);
                 }
 
 
@@ -230,6 +236,7 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
                 telemetry.addData("Intake", "%.2f", intake.getPower());
                 telemetry.addData("Transfer", "%.2f", transfer.getPower());
                 telemetry.addData("Launcher", "%.2f", launcher.getEncoderVelocity().getMagnitude());
+                telemetry.addData("LAUNCHER POWER", "%.2f", launcher.getThrottle());
 
                 telemetry.addLine("=== DRIVE ===");
                 telemetry.addData("Left front", "%.2f", lf.getPower());

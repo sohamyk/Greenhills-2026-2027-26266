@@ -1,11 +1,15 @@
 package org.firstinspires.ftc.teamcode;
 
+import static dev.nextftc.units.Units.DegreesPerSecond;
+
+import android.annotation.SuppressLint;
 import android.util.Size;
 
 import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
@@ -62,6 +66,7 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
     private static final long exposurelevel = 6;
     private static final int gain = 250;
     private boolean exposureSet = false;
+
     protected abstract String[] targetClusterName();
     private static final int minimumcluster = 25;
     private static final double maximumscoringangle = 90.0;
@@ -73,6 +78,8 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
     private static final long heldaim = 400;
     private static final long targetholding = 400;
 
+    private VoltageSensor voltageSensor;
+
     private static final RevBlinkinLedDriver.BlinkinPattern aimedcolor = RevBlinkinLedDriver.BlinkinPattern.GREEN;
     private static final RevBlinkinLedDriver.BlinkinPattern hiveseencolor = RevBlinkinLedDriver.BlinkinPattern.GOLD;
     private static final RevBlinkinLedDriver.BlinkinPattern nohivecolor = RevBlinkinLedDriver.BlinkinPattern.RED;
@@ -80,6 +87,7 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
     private long lastaimedms = -100000;
     private long lastseenms = -100000;
 
+    @SuppressLint("NewApi")
     @Override
     public void runOpMode() {
         lf = hardwareMap.get(DcMotor.class, "lf");
@@ -88,6 +96,7 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
         rr = hardwareMap.get(DcMotor.class, "rr");
         intake = hardwareMap.get(DcMotor.class, "intake");
         transfer = hardwareMap.get(DcMotor.class, "transfer");
+        voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
         blinkin = hardwareMap.get(RevBlinkinLedDriver.class, "blinkin");
 
@@ -129,11 +138,11 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
         rf.setDirection(DcMotorSimple.Direction.REVERSE);
         rr.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        intake.setDirection(DcMotorSimple.Direction.FORWARD);
-        launcher.setDirection(NextMotor.Direction.FORWARD);
+        intake.setDirection(DcMotorSimple.Direction.REVERSE);
+        launcher.setDirection(NextMotor.Direction.REVERSE);
         launcher.setZeroPowerBehavior(NextMotor.ZeroPowerBehavior.FLOAT);
 
-        transfer.setDirection(DcMotorSimple.Direction.REVERSE);
+        transfer.setDirection(DcMotorSimple.Direction.FORWARD);
 
         setLedPattern(nohivecolor);
 
@@ -182,6 +191,8 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
                 boolean slowMode = gamepad2.a;
                 boolean reverseRequested = gamepad2.b;
                 boolean stopped = gamepad1.b;
+                boolean reversingNeeded = gamepad2.a;
+
 
                 double speedMultiplier = slowMode ? slowspeed : 1.0;
 
@@ -193,17 +204,22 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
 
                 if (launchTrigger > 0.5) {
                     if (currentballtoscore == ScoringElement.pollen) {
-                        launcher.setVelocitySetpoint(pollenvelocity);
+                        launcher.setThrottle(Math.min(-1.0, Math.max(0.0, 0.40 * (12 / voltageSensor.getVoltage()))));
                     } else {
-                        launcher.setVelocitySetpoint(nectarvelocity);
+                        launcher.setThrottle(Math.min(-1.0, Math.max(0.0, 0.3 * (12 / voltageSensor.getVoltage()))));
                     }
                 } else {
-                    launcher.setVelocitySetpoint(new AngularVelocity(0, Units.RotationsPerMinute));
+                    launcher.setThrottle(0.0);
                 }
 
                 if (reverseRequested) {
                     intakePower = -intakemotorpower;
                     transferPower = -transfermotorpower;
+                }
+
+                if (reversingNeeded) {
+                    transferPower = -transfermotorpower;
+                    launcher.setVelocitySetpoint(DegreesPerSecond.of(30));
                 }
 
 
@@ -274,7 +290,7 @@ public abstract class TeleopIndicatorLight extends LinearOpMode implements NextR
                 telemetry.addData("G2 B / reverse", reverseRequested);
                 telemetry.addData("G2 Y / pollen", gamepad2.y);
                 telemetry.addData("G2 X / nectar", gamepad2.x);
-
+                telemetry.addData("G2 A / reversal", reversingNeeded);
                 telemetry.addData("Intake / transfer mode", intakeMode);
                 telemetry.addData("Selected element", currentballtoscore);
 
