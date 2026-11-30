@@ -1,4 +1,6 @@
 package org.firstinspires.ftc.teamcode;
+import static dev.nextftc.units.Units.DegreesPerSecond;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -49,7 +51,7 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
 
         launcher = new NextMotor(RobotController.expansionHub(),0);
         launcher.getVelocityConstants()
-                .withP(0.00001)
+                .withP(0.000015)
                 .withI(0)
                 .withD(0)
                 .withV(0.000425)
@@ -78,6 +80,8 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
         launcher.setDirection(NextMotor.Direction.FORWARD);
         launcher.setZeroPowerBehavior(NextMotor.ZeroPowerBehavior.FLOAT);
+
+
 
         transfer.setDirection(DcMotorSimple.Direction.REVERSE);
 
@@ -133,6 +137,7 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
                 boolean slowMode = gamepad2.a;
                 boolean reverseRequested = gamepad2.b;
                 boolean stopped = gamepad1.b;
+                boolean reversingNeeded = gamepad2.a;
 
                 double speedMultiplier =
                         slowMode ? slowspeed : 1.0;
@@ -174,8 +179,12 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
 
                     //launcherPower = 0;
                 }
+                if (reversingNeeded) {
+                    transferPower = -transfermotorpower;
+                    launcher.setVelocitySetpoint(DegreesPerSecond.of(30));
+                }
 
-                // Controller 1 B overrides all motor commands.
+
                 if (stopped) {
                     stopAll();
                 } else {
@@ -209,6 +218,7 @@ public class TeleopFinal26266 extends LinearOpMode implements NextRobot {
                         "G2 right trigger", "%.2f", gamepad2.right_trigger);
                 telemetry.addData("G2 A / slow mode", slowMode);
                 telemetry.addData("G2 B / reverse", reverseRequested);
+                telemetry.addData("G2 A / reversal", reversingNeeded);
                 telemetry.addData("G2 Y / pollen", gamepad2.y);
                 telemetry.addData("G2 X / nectar", gamepad2.x);
 
